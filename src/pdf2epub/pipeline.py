@@ -19,6 +19,7 @@ def convert(
     languages: tuple[str, ...] = ("eng",),
     report_path: str | Path | None = None,
     config: ConverterConfig | None = None,
+    compare_epub: str | Path | None = None,
     ) -> dict:
     
     input_pdf = Path(input_pdf)
@@ -61,6 +62,7 @@ def convert(
                                 bbox=bbox,
                                 source="ocr",
                                 confidence=word["confidence"],
+                                page_number=page_index,
                             ))
                         if plan.mode == "mixed":
                             all_blocks.extend(page.text_blocks)
@@ -79,6 +81,8 @@ def convert(
             })
 
         document = blocks_to_document(all_blocks, chosen_title, language)
+        if metadata.get("author"):
+            document.metadata["authors"] = [metadata["author"]]
         write_epub(document, output_epub)
 
         report = {
@@ -88,6 +92,9 @@ def convert(
             "language": language,
             "pages": page_reports,
         }
+        if compare_epub:
+            from .compare import compare_documents
+            report["comparison"] = compare_documents(input_pdf, compare_epub)
         if report_path:
             from .report import write_report
             write_report(report_path, report)

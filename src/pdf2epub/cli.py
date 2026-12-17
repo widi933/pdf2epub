@@ -12,6 +12,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--ocr", choices=("auto", "off", "on"), default="auto")
     parser.add_argument("--languages", default="eng", help="Comma-separated Tesseract language codes")
     parser.add_argument("--report", help="Write JSON diagnostic report")
+    parser.add_argument("--compare", help="Reference EPUB to compare with the PDF")
     parser.add_argument("--diagnose", action="store_true", help="Print page decisions without writing EPUB")
     return parser
 
@@ -42,6 +43,7 @@ def main(argv: list[str] | None = None) -> int:
         ocr_mode=args.ocr,
         languages=languages,
         report_path=args.report,
+        compare_epub=args.compare,
     )
     print(f"Wrote {args.output} ({len(report['pages'])} pages)")
     return 0

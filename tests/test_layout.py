@@ -9,3 +9,12 @@ def test_single_column_blocks_are_sorted_by_vertical_position():
     ]
 
     assert [block.text for block in order_blocks(blocks)] == ["First", "Second"]
+
+
+def test_blocks_are_ordered_by_page_then_position():
+    blocks = [
+        TextBlock(text="Page 2", bbox=(72, 72, 540, 92), page_number=1),
+        TextBlock(text="Page 1", bbox=(72, 72, 540, 92), page_number=0),
+    ]
+
+    assert [block.text for block in order_blocks(blocks)] == ["Page 1", "Page 2"]

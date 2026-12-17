@@ -37,7 +37,13 @@ def extract_page(document: pymupdf.Document, page_index: int) -> PageData:
         text = "\n".join(parts).strip()
         if text:
             bbox = tuple(block["bbox"])
-            text_blocks.append(TextBlock(text=text, bbox=bbox, font_name=font_name, font_size=font_size))
+            text_blocks.append(TextBlock(
+                text=text,
+                bbox=bbox,
+                font_name=font_name,
+                font_size=font_size,
+                page_number=page_index,
+            ))
 
     image_regions: list[ImageRegion] = []
     for image in page.get_images(full=True):

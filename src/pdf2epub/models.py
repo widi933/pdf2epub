@@ -30,6 +30,7 @@ class TextBlock:
     confidence: float | None = None
     font_size: float | None = None
     font_name: str | None = None
+    page_number: int | None = None
 
 
 @dataclass

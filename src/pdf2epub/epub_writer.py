@@ -11,6 +11,8 @@ def write_epub(document: Document, output_path: str | Path) -> None:
     book.set_identifier("urn:pdf2epub:" + document.title)
     book.set_title(document.title)
     book.set_language(document.language)
+    for author in document.metadata.get("authors", []):
+        book.add_author(author)
 
     chapters = []
     for index, chapter in enumerate(document.chapters, start=1):
