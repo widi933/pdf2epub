@@ -31,10 +31,22 @@ def extract_page(document: pymupdf.Document, page_index: int) -> PageData:
         font_size = None
         is_italic = False
         is_bold = False
+        italic_chars = 0
+        bold_chars = 0
+        total_chars = 0
+        lines: list[str] = []
+        line_x0: list[float] = []
+        line_y0: list[float] = []
+        line_y1: list[float] = []
         for line in block.get("lines", []):
             line_text = " ".join(span.get("text", "") for span in line.get("spans", []))
             if line_text.strip():
                 parts.append(line_text.strip())
+                line_bbox = line.get("bbox", block["bbox"])
+                lines.append(line_text.strip())
+                line_x0.append(float(line_bbox[0]))
+                line_y0.append(float(line_bbox[1]))
+                line_y1.append(float(line_bbox[3]))
             for span in line.get("spans", []):
                 font_name = font_name or span.get("font")
                 font_size = font_size or span.get("size")
@@ -42,8 +54,16 @@ def extract_page(document: pymupdf.Document, page_index: int) -> PageData:
                 span_font = span.get("font", "")
                 is_italic = is_italic or bool(span_flags & 2) or "Italic" in span_font
                 is_bold = is_bold or bool(span_flags & 16) or "Bold" in span_font
+                char_count = len(span.get("text", ""))
+                total_chars += char_count
+                if bool(span_flags & 2) or "Italic" in span_font:
+                    italic_chars += char_count
+                if bool(span_flags & 16) or "Bold" in span_font:
+                    bold_chars += char_count
         text = "\n".join(parts).strip()
         if text:
+            is_italic = italic_chars / total_chars >= 0.5 if total_chars else False
+            is_bold = bold_chars / total_chars >= 0.5 if total_chars else False
             bbox = tuple(block["bbox"])
             text_blocks.append(TextBlock(
                 text=text,
@@ -53,6 +73,10 @@ def extract_page(document: pymupdf.Document, page_index: int) -> PageData:
                 page_number=page_index,
                 is_italic=is_italic,
                 is_bold=is_bold,
+                lines=lines,
+                line_x0=line_x0,
+                line_y0=line_y0,
+                line_y1=line_y1,
             ))
 
     image_regions: list[ImageRegion] = []

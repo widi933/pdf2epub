@@ -14,12 +14,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--report", help="Write JSON diagnostic report")
     parser.add_argument("--compare", help="Reference EPUB to compare with the PDF")
     parser.add_argument("--diagnose", action="store_true", help="Print page decisions without writing EPUB")
+    parser.add_argument("--line-height", type=float, default=1.45, help="EPUB CSS line height, for example 1.35 or 1.6")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     languages = tuple(code.strip() for code in args.languages.split(",") if code.strip())
+    if not 0.8 <= args.line_height <= 3.0:
+        parser = build_parser()
+        parser.error("--line-height must be between 0.8 and 3.0")
 
     if args.diagnose:
         from .classify import classify_page
@@ -44,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         languages=languages,
         report_path=args.report,
         compare_epub=args.compare,
+        line_height=args.line_height,
     )
     print(f"Wrote {args.output} ({len(report['pages'])} pages)")
     return 0

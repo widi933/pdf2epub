@@ -24,7 +24,8 @@ def write_epub(document: Document, output_path: str | Path) -> None:
             elif element.kind == "page_break":
                 page = element.page_number or 1
                 paragraphs.append(
-                    f'<div class="page-break" epub:type="pagebreak" title="Page {page}">Page {page}</div>'
+                    f'<div class="page-break" epub:type="pagebreak" title="Page {page}" />'
+                    f'<footer class="epub-page-footer">Page {page}</footer>'
                 )
             elif element.kind == "special":
                 css_class = "special-section indented" if element.indent else "special-section"
@@ -47,12 +48,16 @@ def write_epub(document: Document, output_path: str | Path) -> None:
     book.toc = tuple(chapters)
     book.add_item(epub.EpubNcx())
     book.add_item(epub.EpubNav())
+    line_height = document.metadata.get("line_height", 1.45)
     style = epub.EpubItem(
         uid="style",
         file_name="style/page.css",
         media_type="text/css",
         content=(
-            ".page-break { border-top: 1px solid #aaa; color: #777; "
+            "body { line-height: " + str(line_height) + "; } "
+            "p { margin: 0 0 0.8em; line-height: " + str(line_height) + "; } "
+            ".page-break { margin: 2em 0 0; } "
+            ".epub-page-footer { border-top: 1px solid #aaa; color: #777; "
             "font-size: 0.8em; margin: 2em 0 1em; text-align: center; } "
             ".special-section.indented { margin-left: 1.5em; } "
             ".special-section { font-style: italic; }"

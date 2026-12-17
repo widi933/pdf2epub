@@ -20,6 +20,7 @@ def convert(
     report_path: str | Path | None = None,
     config: ConverterConfig | None = None,
     compare_epub: str | Path | None = None,
+    line_height: float = 1.45,
     ) -> dict:
     
     input_pdf = Path(input_pdf)
@@ -82,8 +83,7 @@ def convert(
             })
 
         document = blocks_to_document(all_blocks, chosen_title, language)
-        if metadata.get("author"):
-            document.metadata["authors"] = [metadata["author"]]
+        document.metadata["line_height"] = line_height
         write_epub(document, output_epub)
 
         report = {

@@ -33,6 +33,10 @@ class TextBlock:
     page_number: int | None = None
     is_italic: bool = False
     is_bold: bool = False
+    lines: list[str] = field(default_factory=list)
+    line_x0: list[float] = field(default_factory=list)
+    line_y0: list[float] = field(default_factory=list)
+    line_y1: list[float] = field(default_factory=list)
 
 
 @dataclass

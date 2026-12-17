@@ -32,6 +32,8 @@ A Python PDF-to-EPUB converter that starts with native PyMuPDF text extraction a
 - Supports `<h1>` and `<h2>` heading levels.
 - Adds visible, machine-readable page reference markers using `epub:type="pagebreak"`.
 - Renders italic or emphasized text blocks as indented special sections where the layout suggests emphasis or quotation formatting.
+- Adds sequential, EPUB-owned page footer references using `epub:type="pagebreak"` and `<footer>` elements.
+- Exposes configurable paragraph line height through `--line-height`.
 
 ### Headers, footers, headings, and special sections
 
@@ -58,6 +60,7 @@ pdf2epub input.pdf output.epub --ocr off
 pdf2epub input.pdf output.epub --ocr auto --languages eng,deu
 pdf2epub input.pdf output.epub --report report.json
 pdf2epub input.pdf output.epub --compare reference.epub --report report.json
+pdf2epub input.pdf output.epub --line-height 1.6
 pdf2epub input.pdf output.epub --diagnose
 ```
 
@@ -70,6 +73,7 @@ pdf2epub input.pdf output.epub --diagnose
 - `--report FILE.json`: write page and comparison diagnostics as JSON.
 - `--compare FILE.epub`: compare normalized PDF text against a reference EPUB.
 - `--diagnose`: print page decisions without generating an EPUB.
+- `--line-height 1.45`: adjust EPUB paragraph and special-section line spacing (valid range: 0.8–3.0).
 
 Diagnostic mode does not write an EPUB.
 
