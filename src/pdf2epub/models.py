@@ -31,6 +31,8 @@ class TextBlock:
     font_size: float | None = None
     font_name: str | None = None
     page_number: int | None = None
+    is_italic: bool = False
+    is_bold: bool = False
 
 
 @dataclass
@@ -72,6 +74,9 @@ class Heading:
 class Element:
     kind: str
     text: str = ""
+    level: int = 1
+    indent: bool = False
+    page_number: int | None = None
 
 
 @dataclass

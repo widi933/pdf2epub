@@ -19,7 +19,16 @@ def write_epub(document: Document, output_path: str | Path) -> None:
         paragraphs = []
         for element in chapter.elements:
             if element.kind == "heading":
-                paragraphs.append(f"<h1>{escape(element.text)}</h1>")
+                level = 2 if element.level == 2 else 1
+                paragraphs.append(f"<h{level}>{escape(element.text)}</h{level}>")
+            elif element.kind == "page_break":
+                page = element.page_number or 1
+                paragraphs.append(
+                    f'<div class="page-break" epub:type="pagebreak" title="Page {page}">Page {page}</div>'
+                )
+            elif element.kind == "special":
+                css_class = "special-section indented" if element.indent else "special-section"
+                paragraphs.append(f'<p class="{css_class}"><em>{escape(element.text)}</em></p>')
             elif element.kind == "paragraph":
                 paragraphs.append(f"<p>{escape(element.text)}</p>")
         if not paragraphs:
@@ -30,6 +39,7 @@ def write_epub(document: Document, output_path: str | Path) -> None:
             file_name=f"chapter_{index}.xhtml",
             lang=document.language,
         )
+        epub_chapter.add_link(href="style/page.css", rel="stylesheet", type="text/css")
         epub_chapter.content = "".join(paragraphs)
         book.add_item(epub_chapter)
         chapters.append(epub_chapter)
@@ -37,6 +47,18 @@ def write_epub(document: Document, output_path: str | Path) -> None:
     book.toc = tuple(chapters)
     book.add_item(epub.EpubNcx())
     book.add_item(epub.EpubNav())
+    style = epub.EpubItem(
+        uid="style",
+        file_name="style/page.css",
+        media_type="text/css",
+        content=(
+            ".page-break { border-top: 1px solid #aaa; color: #777; "
+            "font-size: 0.8em; margin: 2em 0 1em; text-align: center; } "
+            ".special-section.indented { margin-left: 1.5em; } "
+            ".special-section { font-style: italic; }"
+        ),
+    )
+    book.add_item(style)
     book.spine = ["nav", *chapters]
 
     output = Path(output_path)

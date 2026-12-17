@@ -5,7 +5,7 @@ from .config import ConverterConfig
 from .epub_writer import write_epub
 from .models import TextBlock
 from .ocr import ocr_png
-from .pdf_source import extract_page, open_pdf, render_page
+from .pdf_source import extract_page, open_pdf, remove_running_headers_footers, render_page
 from .structure import blocks_to_document
 
 
@@ -35,9 +35,10 @@ def convert(
 
         all_blocks: list[TextBlock] = []
         page_reports = []
+        pages = [extract_page(pdf, page_index) for page_index in range(pdf.page_count)]
+        remove_running_headers_footers(pages)
 
-        for page_index in range(pdf.page_count):
-            page = extract_page(pdf, page_index)
+        for page_index, page in enumerate(pages):
             plan = classify_page(page, config)
 
             if plan.mode == "direct":

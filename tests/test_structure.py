@@ -18,3 +18,29 @@ def test_large_font_text_creates_chapters_and_headings():
         "heading",
         "paragraph",
     ]
+
+
+def test_page_and_special_section_elements_are_created():
+    blocks = [
+        TextBlock(
+            text="A special quotation",
+            bbox=(108, 200, 480, 220),
+            font_size=11.0,
+            page_number=2,
+            is_italic=True,
+        ),
+        TextBlock(
+            text="Main body",
+            bbox=(72, 250, 540, 270),
+            font_size=11.0,
+            page_number=2,
+        ),
+    ]
+
+    document = blocks_to_document(blocks, "Test", "en")
+
+    kinds = [element.kind for element in document.chapters[0].elements]
+    assert kinds[0] == "page_break"
+    assert document.chapters[0].elements[0].page_number == 3
+    assert "special" in kinds
+    assert document.chapters[0].elements[1].indent
