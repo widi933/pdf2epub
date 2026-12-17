@@ -7,10 +7,11 @@ A Python PDF-to-EPUB converter that starts with native PyMuPDF text extraction a
 ### PDF extraction
 
 - Opens and reads PDF pages with PyMuPDF.
-- Extracts text blocks together with page numbers, coordinates, font names, font sizes, and bold/italic flags.
+- Extracts text blocks together with page numbers, line geometry, coordinates, font names, font sizes, and bold/italic flags.
 - Preserves page-based reading order before combining content into the EPUB.
 - Includes basic support for single-column and simple two-column layouts.
-- Joins hyphenated line breaks and reconstructs paragraphs.
+- Merges soft line wraps and hyphenated line breaks while detecting real paragraph boundaries.
+- Uses indentation, vertical gaps, lists, sentence boundaries, and line geometry to improve paragraph reconstruction across different PDFs.
 - Extracts embedded PDF metadata, including title and author where available.
 
 ### Page analysis and OCR
@@ -30,9 +31,9 @@ A Python PDF-to-EPUB converter that starts with native PyMuPDF text extraction a
 - Preserves the PDF title and author metadata.
 - Adds a chapter-level stylesheet for consistent formatting.
 - Supports `<h1>` and `<h2>` heading levels.
-- Adds visible, machine-readable page reference markers using `epub:type="pagebreak"`.
 - Renders italic or emphasized text blocks as indented special sections where the layout suggests emphasis or quotation formatting.
-- Adds sequential, EPUB-owned page footer references using `epub:type="pagebreak"` and `<footer>` elements.
+- Deletes PDF running headers and footers instead of repeating them in the EPUB.
+- Adds sequential EPUB-owned page footers using `epub:type="pagebreak"` and `<footer>` elements.
 - Exposes configurable paragraph line height through `--line-height`.
 
 ### Headers, footers, headings, and special sections
@@ -43,6 +44,7 @@ A Python PDF-to-EPUB converter that starts with native PyMuPDF text extraction a
 - Recognizes primary headings with large or emphasized chapter-style text.
 - Recognizes secondary headings from the document font hierarchy and chapter patterns such as “Chapter”, “Lecture”, “Preface”, “Appendix”, and “Section”.
 - Uses bold and italic font flags from the PDF where available.
+- Uses the proportion of italic/bold text in a block, rather than treating a block as fully italic merely because one span has an italic font.
 
 ### Diagnostics and comparison
 
@@ -116,8 +118,10 @@ Implemented:
 - native text extraction;
 - basic reading-order reconstruction;
 - paragraph and heading reconstruction;
-- repeated header/footer removal;
-- visible PDF page references;
+- repeated PDF header/footer removal;
+- sequential EPUB-owned page footers;
+- configurable EPUB line height;
+- geometry-aware paragraph reconstruction;
 - italic/special-section formatting;
 - PDF metadata and author preservation;
 - page classification and full-page OCR;
