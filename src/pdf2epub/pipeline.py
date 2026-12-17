@@ -19,7 +19,8 @@ def convert(
     languages: tuple[str, ...] = ("eng",),
     report_path: str | Path | None = None,
     config: ConverterConfig | None = None,
-) -> dict:
+    ) -> dict:
+    
     input_pdf = Path(input_pdf)
     output_epub = Path(output_epub)
     config = config or ConverterConfig(languages=languages, ocr_mode=ocr_mode)

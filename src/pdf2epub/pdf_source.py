@@ -1,21 +1,21 @@
 from pathlib import Path
 
-import fitz
+import pymupdf
 
 from .models import ImageRegion, PageData, TextBlock
 
 
-def open_pdf(path: str | Path) -> fitz.Document:
+def open_pdf(path: str | Path) -> pymupdf.Document:
     pdf_path = Path(path)
     if not pdf_path.exists():
         raise FileNotFoundError(pdf_path)
-    document = fitz.open(pdf_path)
+    document = pymupdf.open(pdf_path)
     if document.needs_pass:
         raise PermissionError("PDF is encrypted; provide the authorized password")
     return document
 
 
-def extract_page(document: fitz.Document, page_index: int) -> PageData:
+def extract_page(document: pymupdf.Document, page_index: int) -> PageData:
     page = document.load_page(page_index)
     rect = page.rect
     text_blocks: list[TextBlock] = []
@@ -55,8 +55,8 @@ def extract_page(document: fitz.Document, page_index: int) -> PageData:
     )
 
 
-def render_page(document: fitz.Document, page_index: int, dpi: int = 300) -> bytes:
+def render_page(document: pymupdf.Document, page_index: int, dpi: int = 300) -> bytes:
     page = document.load_page(page_index)
     scale = dpi / 72.0
-    pixmap = page.get_pixmap(matrix=fitz.Matrix(scale, scale), alpha=False)
+    pixmap = page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False)
     return pixmap.tobytes("png")
