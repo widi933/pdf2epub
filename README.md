@@ -26,6 +26,27 @@ pdf2epub input.pdf output.epub --ocr auto --languages eng,deu --report report.js
 
 Diagnostic mode prints each page's selected processing mode and reason without writing an EPUB.
 
+## Using the local command
+
+When working in the project directory, use the virtual environment's console script directly. This does not require activating the environment:
+
+```bash
+.venv/bin/pdf2epub input.pdf output.epub
+```
+
+For example:
+
+```bash
+.venv/bin/pdf2epub document.pdf document.epub --report report.json
+```
+
+Alternatively, activate the environment in Fish before using `pdf2epub`:
+
+```fish
+source .venv/bin/activate.fish
+pdf2epub document.pdf document.epub
+```
+
 ## Project status
 
 The first implementation supports:
