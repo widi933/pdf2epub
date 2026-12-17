@@ -46,10 +46,9 @@ def convert(
                 all_blocks.extend(page.text_blocks)
             elif plan.mode in {"ocr", "mixed", "review"}:
                 if config.ocr_mode == "off":
-                    if plan.mode == "ocr":
-                        all_blocks.extend(page.text_blocks)
-                        plan.reason += "; OCR disabled, native text retained"
-                        plan.mode = "review"
+                    all_blocks.extend(page.text_blocks)
+                    plan.reason += "; OCR disabled, native text retained"
+                    plan.mode = "review"
                 else:
                     try:
                         png = render_page(pdf, page_index, config.ocr_dpi)

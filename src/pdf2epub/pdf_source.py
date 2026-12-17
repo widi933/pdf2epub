@@ -7,6 +7,32 @@ import pymupdf
 from .models import ImageRegion, PageData, TextBlock
 
 
+def join_line_spans(line: dict) -> str:
+    """Join PDF spans by actual text and measured character gaps, not by forced spaces."""
+    pieces: list[str] = []
+    previous_span: dict | None = None
+
+    for span in line.get("spans", []):
+        text = str(span.get("text", ""))
+        if not text:
+            continue
+
+        if pieces and previous_span is not None:
+            previous_bbox = previous_span.get("bbox")
+            span_bbox = span.get("bbox")
+            if previous_bbox and span_bbox:
+                gap = float(span_bbox[0]) - float(previous_bbox[2])
+                font_size = float(span.get("size") or previous_span.get("size") or 10.0)
+                has_boundary_whitespace = pieces[-1].endswith((" ", "\t", "\n")) or text.startswith((" ", "\t", "\n"))
+                if gap > max(0.3, font_size * 0.12) and not has_boundary_whitespace:
+                    pieces.append(" ")
+
+        pieces.append(text)
+        previous_span = span
+
+    return re.sub(r"[ \t]+", " ", "".join(pieces)).strip()
+
+
 def open_pdf(path: str | Path) -> pymupdf.Document:
     pdf_path = Path(path)
     if not pdf_path.exists():
@@ -39,7 +65,7 @@ def extract_page(document: pymupdf.Document, page_index: int) -> PageData:
         line_y0: list[float] = []
         line_y1: list[float] = []
         for line in block.get("lines", []):
-            line_text = " ".join(span.get("text", "") for span in line.get("spans", []))
+            line_text = join_line_spans(line)
             if line_text.strip():
                 parts.append(line_text.strip())
                 line_bbox = line.get("bbox", block["bbox"])
@@ -95,37 +121,24 @@ def extract_page(document: pymupdf.Document, page_index: int) -> PageData:
     )
 
 
-def remove_running_header_footer(text_blocks: list[TextBlock], threshold: int = 80) -> list[TextBlock]:
-    """Remove running headers and footers from the text blocks based on their position and content similarity."""
-    if len(text_blocks) < 2:
-        return text_blocks
+def is_pdf_page_label(text: str) -> bool:
+    normalized = re.sub(r"\s+", " ", text).strip().lower()
+    exact_label = re.fullmatch(
+        r"(?:page|p\.?|pagina|página|seite|s\.?)\s*[-:]?\s*\d+"
+        r"(?:\s*(?:of|/|de|von|sur)\s*\d+)?[.]?",
+        normalized,
+    )
+    labeled_header = re.fullmatch(
+        r"(?:page|p\.?|pagina|página|seite|s\.?)\s*[-:]?\s*\d+"
+        r"\s+(?:of|de|von|sur)\s+\d+\s+.+",
+        normalized,
+    )
+    return bool(exact_label or labeled_header)
 
-    # Group text blocks by their vertical position
-    position_groups = {}
-    for block in text_blocks:
-        # Use the top-left y-coordinate of the bounding box for grouping
-        key = round(block.bbox[1] / 10)  # Adjust the divisor to change the grouping sensitivity
-        if key not in position_groups:
-            position_groups[key] = []
-        position_groups[key].append(block)
 
-    # Filter out groups that are too short to contain a header or footer
-    filtered_groups = [group for group in position_groups.values() if len(group) > threshold]
-
-    # Flatten the filtered groups back into a single list of text blocks
-    filtered_text_blocks = [block for group in filtered_groups for block in group]
-
-    # Further refine by removing blocks that are too similar to each other
-    unique_text_blocks = []
-    seen_text = set()
-    for block in filtered_text_blocks:
-        # Use a simple hash of the text content for uniqueness checking
-        text_hash = hash(block.text)
-        if text_hash not in seen_text:
-            seen_text.add(text_hash)
-            unique_text_blocks.append(block)
-
-    return unique_text_blocks
+def is_pdf_conversion_credit(text: str) -> bool:
+    normalized = re.sub(r"\s+", " ", text).strip().lower()
+    return bool(re.search(r"(?:rendered|converted|produced|generated)\s+into\s+(?:html|epub)", normalized))
 
 
 def remove_running_headers_footers(pages: list[PageData]) -> None:
@@ -139,12 +152,15 @@ def remove_running_headers_footers(pages: list[PageData]) -> None:
             normalized = text.lower()
             if y1 < page.height * 0.12:
                 top[normalized] += 1
-            if y0 > page.height * 0.88:
+            if y0 > page.height * 0.82:
                 bottom[normalized] += 1
 
-    threshold = max(3, len(pages) // 5)
+    threshold = max(2, int(len(pages) * 0.60))
     repeated_top = {text for text, count in top.items() if count >= threshold}
-    repeated_bottom = {text for text, count in bottom.items() if count >= threshold}
+    repeated_bottom = {
+        text for text, count in bottom.items()
+        if count >= threshold and len(text) <= 160
+    }
 
     for page in pages:
         kept: list[TextBlock] = []
@@ -152,13 +168,14 @@ def remove_running_headers_footers(pages: list[PageData]) -> None:
             y0, y1 = block.bbox[1], block.bbox[3]
             text = re.sub(r"\s+", " ", block.text).strip()
             normalized = text.lower()
-            is_dynamic_page_label = bool(re.search(r"p(?:á|a)gina\s+\d+\s+de\s+\d+", normalized))
-            is_web_footer = "ebooks@adelaide" in normalized or "ebooks.adelaide.edu.au" in normalized
-            in_top = y1 < page.height * 0.12
-            in_bottom = y0 > page.height * 0.88
-            if (in_top and (normalized in repeated_top or is_dynamic_page_label)):
+
+            if is_pdf_page_label(text) or is_pdf_conversion_credit(text):
                 continue
-            if (in_bottom and (normalized in repeated_bottom or is_web_footer)):
+            if "ebooks@adelaide" in normalized or "ebooks.adelaide.edu.au" in normalized:
+                continue
+            if y1 < page.height * 0.12 and normalized in repeated_top:
+                continue
+            if y0 > page.height * 0.82 and normalized in repeated_bottom:
                 continue
             kept.append(block)
         page.text_blocks = kept

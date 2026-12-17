@@ -12,18 +12,27 @@ def blocks_to_document(blocks: list[TextBlock], title: str, language: str) -> Do
     font_sizes.sort()
     lower_half = font_sizes[: max(1, len(font_sizes) // 2)]
     body_size = median(lower_half) if lower_half else 11.0
+    previous_block: TextBlock | None = None
 
-    last_page: int | None = None
+    def can_merge_adjacent_blocks(current: TextBlock, previous: TextBlock | None) -> bool:
+        if previous is None:
+            return False
+        if current.page_number != previous.page_number:
+            return False
+        if current.is_italic or previous.is_italic:
+            return False
+        previous_y1 = previous.line_y1[-1] if previous.line_y1 else previous.bbox[3]
+        current_y0 = current.line_y0[0] if current.line_y0 else current.bbox[1]
+        previous_x0 = previous.line_x0[0] if previous.line_x0 else previous.bbox[0]
+        current_x0 = current.line_x0[0] if current.line_x0 else current.bbox[0]
+        size = current.font_size or previous.font_size or body_size
+        vertical_gap = current_y0 - previous_y1
+        return vertical_gap <= size * 1.7 and abs(current_x0 - previous_x0) <= max(18.0, size * 1.8)
+
     for block in order_blocks(blocks):
         text = block.text.strip()
         if not text:
             continue
-
-        page_number = block.page_number
-        if page_number is not None and page_number != last_page:
-            if last_page is not None:
-                chapter.elements.append(Element(kind="page_break", page_number=last_page + 1))
-            last_page = page_number
 
         size = block.font_size or body_size
         is_bold = block.is_bold or "Bold" in (block.font_name or "")
@@ -53,23 +62,26 @@ def blocks_to_document(blocks: list[TextBlock], title: str, language: str) -> Do
             chapter.elements.append(Element(kind="heading", text=heading, level=2))
             continue
 
+        paragraphs = reconstruct_block_paragraphs(block)
         if is_italic:
             indented = block.bbox[0] > 90 or len(text) < 500
-            for paragraph in reconstruct_block_paragraphs(block):
+            for paragraph in paragraphs:
                 if paragraph:
-                    chapter.elements.append(Element(
-                        kind="special",
-                        text=paragraph,
-                        indent=indented,
-                    ))
+                    chapter.elements.append(Element(kind="special", text=paragraph, indent=indented))
             continue
 
-        for paragraph in reconstruct_block_paragraphs(block):
-            if paragraph:
+        if paragraphs:
+            if (
+                can_merge_adjacent_blocks(block, previous_block)
+                and chapter.elements
+                and chapter.elements[-1].kind == "paragraph"
+            ):
+                chapter.elements[-1].text += " " + paragraphs.pop(0)
+
+            for paragraph in paragraphs:
                 chapter.elements.append(Element(kind="paragraph", text=paragraph))
 
-    if last_page is not None:
-        chapter.elements.append(Element(kind="page_break", page_number=last_page + 1))
+        previous_block = block
 
     if chapter.elements:
         document.chapters.append(chapter)
@@ -98,11 +110,11 @@ def reconstruct_block_paragraphs(block: TextBlock) -> list[str]:
             vertical_gap = y0 - prev_y1
             indentation_change = abs(x0 - prev_x0)
 
+            is_list_line = re.match(r"^(?:[-*•]|\d+[.)]|\([a-z0-9]+\))\s+", line, re.IGNORECASE) is not None
             hard_break = (
-                vertical_gap > size * 1.25
-                or indentation_change > max(12.0, size * 1.5)
-                or re.match(r"^(?:[-*•]|\d+[.)]|\([a-z0-9]+\))\s+", line, re.IGNORECASE) is not None
-                or (current.endswith((".", "!", "?", ":")) and re.match(r"^[A-ZÀ-ÖØ-Þ]", line) is not None)
+                vertical_gap > size * 1.7
+                or indentation_change > max(18.0, size * 1.8)
+                or is_list_line
             )
             if hard_break:
                 paragraphs.append(current.strip())

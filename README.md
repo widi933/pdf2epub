@@ -33,18 +33,19 @@ A Python PDF-to-EPUB converter that starts with native PyMuPDF text extraction a
 - Supports `<h1>` and `<h2>` heading levels.
 - Renders italic or emphasized text blocks as indented special sections where the layout suggests emphasis or quotation formatting.
 - Deletes PDF running headers and footers instead of repeating them in the EPUB.
-- Adds sequential EPUB-owned page footers using `epub:type="pagebreak"` and `<footer>` elements.
+- Does not emit PDF page boundaries or PDF-derived page labels as EPUB pagination; EPUB screen pagination remains reader-dependent.
 - Exposes configurable paragraph line height through `--line-height`.
 
 ### Headers, footers, headings, and special sections
 
 - Detects and removes repeated running headers and footers across multiple pages.
-- Removes dynamic page labels and common web-footer text.
+- Removes dynamic page labels and web-footer text regardless of their exact PDF position.
 - Estimates the body font size from document-wide text rather than relying on one fixed size.
 - Recognizes primary headings with large or emphasized chapter-style text.
 - Recognizes secondary headings from the document font hierarchy and chapter patterns such as “Chapter”, “Lecture”, “Preface”, “Appendix”, and “Section”.
 - Uses bold and italic font flags from the PDF where available.
 - Uses the proportion of italic/bold text in a block, rather than treating a block as fully italic merely because one span has an italic font.
+- Keeps the reconstruction generic by using line gaps, indentation, list markers, and adjacent-block layout instead of PDF-specific chapter text.
 
 ### Diagnostics and comparison
 
